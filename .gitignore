@@ -1,5 +1,11 @@
 node_modules
 dist
+dev-dist
 *.local
 *.tsbuildinfo
 .DS_Store
+/.certs/
+/ca.crt
+/ca.key
+/cert.crt
+/cert.key

@@ -25,6 +25,7 @@ export const MasonryMaterialConsumptionFilter: FC<MasonryMaterialConsumptionFilt
     }}
   >
     <Form.Range
+      aria-label="Максимальный расход, шт./м³"
       className="masonry-material-tiles__search-input"
       min={0}
       max={max}

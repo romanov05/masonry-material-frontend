@@ -2,6 +2,7 @@ import { useState, type FC } from 'react';
 import { Nav, Spinner } from 'react-bootstrap';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { MASONRY_MATERIAL_ROUTES } from '../masonry-material-routes';
+import { MASONRY_MATERIAL_PAGES_MODE } from '../modules/masonry-material-defaults';
 import { logoutMasonryMaterialUser } from '../modules/masonry-material-user-api';
 import { useMasonryMaterialDispatch, useMasonryMaterialSelector } from '../store';
 import { resetMasonryMaterialUser } from '../slices/masonryMaterialUserSlice';
@@ -95,6 +96,7 @@ export const MasonryMaterialTabBar: FC = () => {
             type="button"
             className="masonry-material-tabbar__item"
             active={isActive(MASONRY_MATERIAL_ROUTES.LOGIN)}
+            disabled={MASONRY_MATERIAL_PAGES_MODE}
             onClick={() => navigate(MASONRY_MATERIAL_ROUTES.LOGIN)}
           >
             Вход

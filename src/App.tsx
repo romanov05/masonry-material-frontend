@@ -6,6 +6,7 @@ import { MasonryMaterialFeedPage } from './pages/MasonryMaterialFeedPage';
 import { MasonryMaterialDraftPage } from './pages/MasonryMaterialDraftPage';
 import { MasonryMaterialLoginPage } from './pages/MasonryMaterialLoginPage';
 import { MASONRY_MATERIAL_ROUTES } from './masonry-material-routes';
+import { MASONRY_MATERIAL_PAGES_MODE } from './modules/masonry-material-defaults';
 import { useMasonryMaterialSelector } from './store';
 
 export const App: FC = () => {
@@ -14,7 +15,7 @@ export const App: FC = () => {
   );
 
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <Routes>
         <Route element={<MasonryMaterialLayout />}>
           <Route path={MASONRY_MATERIAL_ROUTES.TILES} element={<MasonryMaterialTilesPage />} />
@@ -23,7 +24,9 @@ export const App: FC = () => {
           {isAuthenticated && (
             <Route path={MASONRY_MATERIAL_ROUTES.DRAFT} element={<MasonryMaterialDraftPage />} />
           )}
-          <Route path={MASONRY_MATERIAL_ROUTES.LOGIN} element={<MasonryMaterialLoginPage />} />
+          {!MASONRY_MATERIAL_PAGES_MODE && (
+            <Route path={MASONRY_MATERIAL_ROUTES.LOGIN} element={<MasonryMaterialLoginPage />} />
+          )}
           <Route path="*" element={<Navigate to={MASONRY_MATERIAL_ROUTES.TILES} replace />} />
         </Route>
       </Routes>

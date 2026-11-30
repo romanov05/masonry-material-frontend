@@ -119,39 +119,41 @@ export const MasonryMaterialDraftPage: FC = () => {
             />
           </Form.Group>
 
-          <Form.Group className="mb-3" controlId="masonry-material-image">
-            <Form.Label>Изображение</Form.Label>
-            <img className="masonry-material-form__preview" src={imagePreview} alt="Изображение" />
-            <Form.Control
-              type="file"
-              accept="image/*"
-              required
-              onChange={(event) =>
-                setImage((event.target as HTMLInputElement).files?.[0] ?? null)
-              }
-            />
-          </Form.Group>
+          <div className="masonry-material-form__columns">
+            <Form.Group className="mb-3" controlId="masonry-material-image">
+              <Form.Label>Изображение</Form.Label>
+              <img className="masonry-material-form__preview" src={imagePreview} alt="Изображение" />
+              <Form.Control
+                type="file"
+                accept="image/*"
+                required
+                onChange={(event) =>
+                  setImage((event.target as HTMLInputElement).files?.[0] ?? null)
+                }
+              />
+            </Form.Group>
 
-          <Form.Group className="mb-3" controlId="masonry-material-video">
-            <Form.Label>Видео</Form.Label>
-            <video
-              key={videoPreview}
-              className="masonry-material-form__preview"
-              src={videoPreview}
-              autoPlay
-              loop
-              muted
-              playsInline
-            />
-            <Form.Control
-              type="file"
-              accept="video/*"
-              required
-              onChange={(event) =>
-                setVideo((event.target as HTMLInputElement).files?.[0] ?? null)
-              }
-            />
-          </Form.Group>
+            <Form.Group className="mb-3" controlId="masonry-material-video">
+              <Form.Label>Видео</Form.Label>
+              <video
+                key={videoPreview}
+                className="masonry-material-form__preview"
+                src={videoPreview}
+                autoPlay
+                loop
+                muted
+                playsInline
+              />
+              <Form.Control
+                type="file"
+                accept="video/*"
+                required
+                onChange={(event) =>
+                  setVideo((event.target as HTMLInputElement).files?.[0] ?? null)
+                }
+              />
+            </Form.Group>
+          </div>
 
           {error && <Alert variant="danger">{error}</Alert>}
 
@@ -184,31 +186,33 @@ export const MasonryMaterialDraftPage: FC = () => {
             />
           </Form.Group>
 
-          <Form.Group className="mb-3" controlId="masonry-material-mortar">
-            <Form.Label>Раствор, м³/м³</Form.Label>
-            <Form.Control
-              type="number"
-              min={0.001}
-              max={999.999}
-              step={0.001}
-              value={mortarPerM3}
-              required
-              onChange={(event) => setMortarPerM3(event.target.value)}
-            />
-          </Form.Group>
+          <div className="masonry-material-form__columns">
+            <Form.Group className="mb-3" controlId="masonry-material-mortar">
+              <Form.Label>Раствор, м³/м³</Form.Label>
+              <Form.Control
+                type="number"
+                min={0.001}
+                max={999.999}
+                step={0.001}
+                value={mortarPerM3}
+                required
+                onChange={(event) => setMortarPerM3(event.target.value)}
+              />
+            </Form.Group>
 
-          <Form.Group className="mb-3" controlId="masonry-material-consumption">
-            <Form.Label>Расход, шт./м³</Form.Label>
-            <Form.Control
-              type="number"
-              min={1}
-              max={100000}
-              step={1}
-              value={consumptionPerM3}
-              required
-              onChange={(event) => setConsumptionPerM3(event.target.value)}
-            />
-          </Form.Group>
+            <Form.Group className="mb-3" controlId="masonry-material-consumption">
+              <Form.Label>Расход, шт./м³</Form.Label>
+              <Form.Control
+                type="number"
+                min={1}
+                max={100000}
+                step={1}
+                value={consumptionPerM3}
+                required
+                onChange={(event) => setConsumptionPerM3(event.target.value)}
+              />
+            </Form.Group>
+          </div>
 
           {error && <Alert variant="danger">{error}</Alert>}
 

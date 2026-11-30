@@ -7,8 +7,9 @@
   --masonry-material-color-text-muted: rgb(85, 85, 85);
   --masonry-material-color-border: rgb(229, 229, 229);
 
-  --masonry-material-screen-width: 420px;
+  --masonry-material-screen-width: 1200px;
   --masonry-material-tabbar-height: 76px;
+  --masonry-material-tabbar-space: calc(var(--masonry-material-tabbar-height) + env(safe-area-inset-bottom));
   --masonry-material-radius-card: 16px;
   --masonry-material-radius-pill: 10px;
 
@@ -28,12 +29,15 @@ body {
   position: relative;
   max-width: var(--masonry-material-screen-width);
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0 auto;
   background: var(--masonry-material-color-surface);
 }
 
 .masonry-material-content {
-  padding-bottom: var(--masonry-material-tabbar-height);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: var(--masonry-material-tabbar-space);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 }
 
 .masonry-material-tabbar {
@@ -43,7 +47,9 @@ body {
   transform: translateX(-50%);
   width: 100%;
   max-width: var(--masonry-material-screen-width);
-  height: var(--masonry-material-tabbar-height);
+  height: var(--masonry-material-tabbar-space);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -55,6 +61,7 @@ body {
 
 .masonry-material-tabbar .masonry-material-tabbar__item {
   padding: 8px 6px;
+  min-height: 44px;
   border: none;
   background: none;
   font-weight: 600;
@@ -116,15 +123,16 @@ body {
 }
 
 .masonry-material-tiles__search {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 12px;
+  max-width: 640px;
   padding: 0 20px 20px;
 }
 
 .masonry-material-tiles__search-input {
-  flex: 1;
-  min-width: 120px;
+  min-width: 0;
   accent-color: var(--masonry-material-color-primary);
 }
 
@@ -149,8 +157,31 @@ body {
 }
 
 .masonry-material-tiles__grid {
+  --masonry-material-columns: 2;
+  --masonry-material-card-min-width: 300px;
+  --masonry-material-grid-gap: 12px;
+  --masonry-material-track-width: calc(
+    (100% - (var(--masonry-material-columns) - 1) * var(--masonry-material-grid-gap)) /
+    var(--masonry-material-columns)
+  );
+
+  display: grid;
+  /* auto-fill уменьшает число колонок, если минимальная ширина карточек не помещается. */
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(var(--masonry-material-card-min-width), var(--masonry-material-track-width))), 1fr)
+  );
+  gap: var(--masonry-material-grid-gap);
   margin: 0;
-  padding: 0 8px 20px;
+  padding: 0 20px 20px;
+}
+
+.masonry-material-tiles__grid[data-column-limit='1'] {
+  --masonry-material-columns: 1;
+}
+
+.masonry-material-tiles__grid[data-column-limit='3'] {
+  --masonry-material-columns: 3;
 }
 
 .masonry-material-tiles__empty {
@@ -169,7 +200,8 @@ body {
   gap: 8px; /* между кликабельной частью карточки и кнопкой «Удалить» */
   border: 1px solid var(--masonry-material-color-border);
   border-radius: var(--masonry-material-radius-card);
-  padding: 14px;
+  min-width: 0;
+  padding: clamp(10px, 2vw, 16px);
   cursor: pointer;
   transition: box-shadow 0.15s ease, border-color 0.15s ease;
 }
@@ -181,7 +213,7 @@ body {
 
 .masonry-material-card .masonry-material-card__image {
   width: 100%;
-  height: 90px;
+  height: clamp(88px, 17vw, 170px);
   object-fit: contain;
   margin-bottom: 10px;
 }
@@ -201,6 +233,7 @@ body {
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .masonry-material-card__consumption,
@@ -223,7 +256,11 @@ body {
 
 .masonry-material-feed {
   position: relative;
-  height: calc(100vh - var(--masonry-material-tabbar-height));
+  max-width: 760px;
+  height: calc(100vh - var(--masonry-material-tabbar-space) - env(safe-area-inset-top));
+  height: calc(100dvh - var(--masonry-material-tabbar-space) - env(safe-area-inset-top));
+  min-height: 250px;
+  margin-inline: auto;
   overflow: hidden;
   background: #000;
 }
@@ -250,8 +287,9 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: 20px;
-  padding: 24px 16px;
+  gap: clamp(8px, 3vh, 24px);
+  padding: clamp(12px, 3vw, 28px);
+  background: linear-gradient(to top, rgb(0 0 0 / 72%), transparent 80%);
 }
 
 .masonry-material-feed__side {
@@ -298,6 +336,12 @@ body {
   transition: transform 0.15s ease;
 }
 
+.btn.masonry-material-icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+
 .btn.masonry-material-icon-btn:hover,
 .btn.masonry-material-icon-btn:focus,
 .btn.masonry-material-icon-btn:active,
@@ -342,7 +386,7 @@ body {
 
 .masonry-material-feed__title {
   margin: 0 0 8px;
-  font-size: 20px;
+  font-size: clamp(20px, 3vw, 28px);
   font-weight: 700;
   color: #fff;
 }
@@ -378,7 +422,19 @@ body {
 /* Страницы «Добавление» и «Вход» */
 
 .masonry-material-form {
-  padding: 24px 20px;
+  max-width: 600px;
+  margin-inline: auto;
+  padding: clamp(16px, 4vw, 32px) clamp(16px, 4vw, 24px);
+}
+
+.masonry-material-form--login {
+  max-width: 460px;
+}
+
+.masonry-material-form__columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 16px;
 }
 
 .masonry-material-form__title {
@@ -409,10 +465,37 @@ body {
 .masonry-material-form__preview {
   display: block;
   width: 100%;
-  height: 160px;
+  height: clamp(120px, 32vw, 240px);
   margin-bottom: 8px;
   border: 1px solid var(--masonry-material-color-border);
   border-radius: var(--masonry-material-radius-card);
   object-fit: contain;
   background: var(--masonry-material-color-bg);
+}
+
+@media (min-width: 576px) {
+  .masonry-material-feed__video {
+    object-fit: contain;
+  }
+
+  .masonry-material-form__columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  :root {
+    --masonry-material-tabbar-height: 48px;
+  }
+
+  .masonry-material-feed__side,
+  .masonry-material-feed__actions {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .masonry-material-feed__text {
+    max-height: 30dvh;
+  }
 }

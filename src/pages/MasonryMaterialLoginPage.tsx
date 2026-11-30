@@ -28,7 +28,7 @@ export const MasonryMaterialLoginPage: FC = () => {
   };
 
   return (
-    <div className="masonry-material-form">
+    <div className="masonry-material-form masonry-material-form--login">
       <h1 className="masonry-material-form__title">Вход</h1>
 
       <Form

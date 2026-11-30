@@ -14,7 +14,10 @@ import {
   getMasonryMaterialMockFeedItem,
   getMasonryMaterialMockList,
 } from '../modules/masonry-material-mock-api';
-import { MASONRY_MATERIAL_MAX_CONSUMPTION } from '../modules/masonry-material-defaults';
+import {
+  MASONRY_MATERIAL_MAX_CONSUMPTION,
+  MASONRY_MATERIAL_PAGES_MODE,
+} from '../modules/masonry-material-defaults';
 
 interface MasonryMaterialState {
   maxConsumption: number; // фильтр плитки: расход до, шт./м³
@@ -48,6 +51,9 @@ export const getMasonryMaterialList = createMasonryMaterialThunk(
   'masonryMaterial/getList',
   async (_: void, { getState, rejectWithValue }) => {
     const { masonryMaterial, masonryMaterialUser } = getState();
+    if (MASONRY_MATERIAL_PAGES_MODE) {
+      return getMasonryMaterialMockList(masonryMaterial.maxConsumption);
+    }
     try {
       const response = await api.masonryMaterials.getList({
         maxConsumption: masonryMaterial.maxConsumption,
@@ -69,6 +75,9 @@ export const getMasonryMaterialFeedItem = createMasonryMaterialThunk(
     { id, next }: { id?: number; next: boolean },
     { getState, rejectWithValue },
   ) => {
+    if (MASONRY_MATERIAL_PAGES_MODE) {
+      return getMasonryMaterialMockFeedItem(id, next);
+    }
     try {
       const response = await api.masonryMaterials.getFeed({ id, next: next || undefined });
       return response.data;

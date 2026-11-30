@@ -1,5 +1,5 @@
-import { useEffect, type FC } from 'react';
-import { Col, Row, Spinner } from 'react-bootstrap';
+import { useEffect, useState, type FC } from 'react';
+import { Spinner } from 'react-bootstrap';
 import { MasonryMaterialCard } from '../components/MasonryMaterialCard';
 import { MasonryMaterialConsumptionFilter } from '../components/MasonryMaterialConsumptionFilter';
 import { MASONRY_MATERIAL_MAX_CONSUMPTION } from '../modules/masonry-material-defaults';
@@ -10,8 +10,16 @@ import {
   setMasonryMaterialMaxConsumption,
 } from '../slices/masonryMaterialSlice';
 
+function getMasonryMaterialColumnLimit(): 1 | 2 | 3 {
+  const diagonal = Math.hypot(window.innerWidth, window.innerHeight);
+  if (diagonal < 640) return 1;
+  if (diagonal >= 1120) return 3;
+  return 2;
+}
+
 export const MasonryMaterialTilesPage: FC = () => {
   const dispatch = useMasonryMaterialDispatch();
+  const [columnLimit, setColumnLimit] = useState(getMasonryMaterialColumnLimit);
   const { maxConsumption, materials, loading } = useMasonryMaterialSelector(
     (state) => state.masonryMaterial,
   );
@@ -23,6 +31,12 @@ export const MasonryMaterialTilesPage: FC = () => {
   useEffect(() => {
     dispatch(getMasonryMaterialList());
   }, [dispatch]);
+
+  useEffect(() => {
+    const updateColumnLimit = () => setColumnLimit(getMasonryMaterialColumnLimit());
+    window.addEventListener('resize', updateColumnLimit);
+    return () => window.removeEventListener('resize', updateColumnLimit);
+  }, []);
 
   return (
     <div className="masonry-material-tiles">
@@ -43,18 +57,17 @@ export const MasonryMaterialTilesPage: FC = () => {
       ) : materials.length === 0 ? (
         <p className="masonry-material-tiles__empty">Ничего не найдено</p>
       ) : (
-        <Row xs={2} className="g-3 masonry-material-tiles__grid">
+        <div className="masonry-material-tiles__grid" data-column-limit={columnLimit}>
           {materials.map((material) => (
-            <Col key={material.id}>
-              <MasonryMaterialCard
-                material={material}
-                canDelete={isAuthenticated && material.isMine === 1}
-                loading={loading}
-                onDelete={(id) => dispatch(deleteMasonryMaterial(id))}
-              />
-            </Col>
+            <MasonryMaterialCard
+              key={material.id}
+              material={material}
+              canDelete={isAuthenticated && material.isMine === 1}
+              loading={loading}
+              onDelete={(id) => dispatch(deleteMasonryMaterial(id))}
+            />
           ))}
-        </Row>
+        </div>
       )}
     </div>
   );
