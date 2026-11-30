@@ -1,6 +1,8 @@
+import { isAxiosError } from 'axios';
 import { useState, type FC } from 'react';
 import { Alert, Button, Form, Spinner } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
+import { MASONRY_MATERIAL_PAGES_MODE } from '../modules/masonry-material-defaults';
 import { loginMasonryMaterialUser } from '../modules/masonry-material-user-api';
 import { setMasonryMaterialUser } from '../slices/masonryMaterialUserSlice';
 import { useMasonryMaterialDispatch } from '../store';
@@ -12,17 +14,24 @@ export const MasonryMaterialLoginPage: FC = () => {
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
 
   const handleLogin = async () => {
+    if (MASONRY_MATERIAL_PAGES_MODE || loading) return;
+
     setLoading(true);
-    setError(false);
+    setError('');
     try {
       const response = await loginMasonryMaterialUser(login, password);
       dispatch(setMasonryMaterialUser(response.data.fullName));
       navigate(MASONRY_MATERIAL_ROUTES.TILES);
-    } catch {
-      setError(true);
+    } catch (error) {
+      setError(
+        isAxiosError(error) && error.response?.status === 401
+          ? 'Неверный логин или пароль'
+          : 'Не удалось связаться с сервером авторизации',
+      );
+    } finally {
       setLoading(false);
     }
   };
@@ -52,9 +61,13 @@ export const MasonryMaterialLoginPage: FC = () => {
           />
         </Form.Group>
 
-        {error && <Alert variant="danger">Неверный логин или пароль</Alert>}
+        {error && <Alert variant="danger">{error}</Alert>}
 
-        <Button type="submit" className="masonry-material-btn w-100" disabled={loading}>
+        <Button
+          type="submit"
+          className="masonry-material-btn w-100"
+          disabled={loading || MASONRY_MATERIAL_PAGES_MODE}
+        >
           {loading ? <Spinner animation="border" size="sm" /> : 'Войти'}
         </Button>
       </Form>

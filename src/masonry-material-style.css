@@ -256,11 +256,9 @@ body {
 
 .masonry-material-feed {
   position: relative;
-  max-width: 760px;
   height: calc(100vh - var(--masonry-material-tabbar-space) - env(safe-area-inset-top));
   height: calc(100dvh - var(--masonry-material-tabbar-space) - env(safe-area-inset-top));
   min-height: 250px;
-  margin-inline: auto;
   overflow: hidden;
   background: #000;
 }
@@ -270,6 +268,12 @@ body {
   align-items: center;
   justify-content: center;
   color: #fff;
+}
+
+.masonry-material-feed__video,
+.masonry-material-feed__overlay {
+  max-width: 760px;
+  margin-inline: auto;
 }
 
 .masonry-material-feed__video {
