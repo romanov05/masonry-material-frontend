@@ -12,8 +12,8 @@ import {
 
 function getMasonryMaterialColumnLimit(): 1 | 2 | 3 {
   const diagonal = Math.hypot(window.innerWidth, window.innerHeight);
-  if (diagonal < 640) return 1;
-  if (diagonal >= 1120) return 3;
+  if (diagonal < 680) return 1;
+  if (diagonal >= 1200) return 3;
   return 2;
 }
 

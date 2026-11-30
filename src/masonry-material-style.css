@@ -158,7 +158,7 @@ body {
 
 .masonry-material-tiles__grid {
   --masonry-material-columns: 2;
-  --masonry-material-card-min-width: 300px;
+  --masonry-material-card-min-width: 144px;
   --masonry-material-grid-gap: 12px;
   --masonry-material-track-width: calc(
     (100% - (var(--masonry-material-columns) - 1) * var(--masonry-material-grid-gap)) /
