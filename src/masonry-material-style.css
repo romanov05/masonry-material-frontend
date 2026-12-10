@@ -184,6 +184,15 @@ body {
   --masonry-material-columns: 3;
 }
 
+.masonry-material-pagination {
+  --bs-pagination-color: var(--masonry-material-color-primary);
+  --bs-pagination-active-bg: var(--masonry-material-color-primary);
+  --bs-pagination-active-border-color: var(--masonry-material-color-primary);
+  --bs-pagination-hover-color: var(--masonry-material-color-primary-dark);
+  --bs-pagination-focus-color: var(--bs-pagination-hover-color);
+  --bs-pagination-focus-box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--masonry-material-color-primary) 25%, transparent);
+}
+
 .masonry-material-tiles__empty {
   padding: 0 20px;
   color: var(--masonry-material-color-text-muted);

@@ -43,6 +43,16 @@ export interface MasonryMaterialResponse {
   isLiked: 0 | 1;
 }
 
+export interface MasonryMaterialPageResponse {
+  data: MasonryMaterialResponse[];
+  /** @example 112540 */
+  total: number;
+  /** @example 1 */
+  page: number;
+  /** @example 24 */
+  limit: number;
+}
+
 export interface PublishMasonryMaterialDto {
   /**
    * @minLength 10
@@ -294,7 +304,7 @@ export class Api<
      *
      * @tags Кладочные материалы
      * @name GetList
-     * @summary Список опубликованных услуг с фильтром по расходу (доступно без авторизации)
+     * @summary Первые 24 опубликованные услуги с фильтром по расходу
      * @request GET:/api/masonry-materials
      */
     getList: (
@@ -349,8 +359,61 @@ export class Api<
      * No description
      *
      * @tags Кладочные материалы
+     * @name GetPage
+     * @summary Страница опубликованных услуг с фильтром по расходу
+     * @request GET:/api/masonry-materials/page
+     */
+    getPage: (
+      query?: {
+        /**
+         * Максимальный расход, шт./м³
+         * @example 200
+         */
+        maxConsumption?: number;
+        /**
+         * @min 1
+         * @max 1000000
+         * @default 1
+         */
+        page?: number;
+        /**
+         * @min 1
+         * @max 100
+         * @default 24
+         */
+        limit?: number;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<MasonryMaterialPageResponse, void>({
+        path: `/api/masonry-materials/page`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Кладочные материалы
+     * @name PrepareFeed
+     * @summary Подготовить случайный пакет ленты для текущего браузера
+     * @request POST:/api/masonry-materials/feed/session
+     */
+    prepareFeed: (params: RequestParams = {}) =>
+      this.request<void, any>({
+        path: `/api/masonry-materials/feed/session`,
+        method: "POST",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Кладочные материалы
      * @name GetFeed
-     * @summary Лента: одна опубликованная услуга (доступно без авторизации)
+     * @summary Выбранная по id или следующая случайная карточка ленты
      * @request GET:/api/masonry-materials/feed
      */
     getFeed: (
@@ -361,7 +424,7 @@ export class Api<
          */
         id?: number;
         /**
-         * true — следующая услуга по кругу; без id — первая
+         * true — следующая карточка в сессии; без id — первая в пакете
          * @example true
          */
         next?: boolean;
@@ -495,6 +558,24 @@ export class Api<
         method: "POST",
         body: data,
         type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Пользователи
+     * @name GetCurrentUser
+     * @summary Пользователь текущей сессии
+     * @request GET:/api/users/me
+     * @secure
+     */
+    getCurrentUser: (params: RequestParams = {}) =>
+      this.request<MasonryMaterialUserResponse, void>({
+        path: `/api/users/me`,
+        method: "GET",
+        secure: true,
         format: "json",
         ...params,
       }),

@@ -5,4 +5,4 @@ export const MASONRY_MATERIAL_DEFAULT_IMAGE = `${import.meta.env.BASE_URL}masonr
 export const MASONRY_MATERIAL_DEFAULT_VIDEO = `${import.meta.env.BASE_URL}masonry-material-default-video.mp4`;
 
 // максимальное значение ползунка «Расход до», шт./м³
-export const MASONRY_MATERIAL_MAX_CONSUMPTION = 400;
+export const MASONRY_MATERIAL_MAX_CONSUMPTION = 1000;

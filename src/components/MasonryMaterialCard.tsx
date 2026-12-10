@@ -26,6 +26,7 @@ export const MasonryMaterialCard: FC<MasonryMaterialCardProps> = ({
         className="masonry-material-card__image"
         src={getMasonryMaterialMediaUrl(material.imageUrl, MASONRY_MATERIAL_DEFAULT_IMAGE)}
         alt={material.name}
+        loading="lazy"
       />
       <Card.Body className="masonry-material-card__body">
         <Card.Title className="masonry-material-card__name">{material.name}</Card.Title>

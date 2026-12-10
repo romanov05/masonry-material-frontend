@@ -8,6 +8,12 @@ import {
 } from '@reduxjs/toolkit';
 import { isAxiosError } from 'axios';
 import { api } from '../api';
+import {
+  MASONRY_MATERIAL_PAGE_SIZE,
+  prepareMasonryMaterialFeed,
+  requestMasonryMaterialPage,
+  type MasonryMaterialPage,
+} from '../modules/masonry-material-catalog-api';
 import type { RootState } from '../store';
 import type { MasonryMaterial } from '../modules/masonry-material-types';
 import {
@@ -21,7 +27,14 @@ import {
 
 interface MasonryMaterialState {
   maxConsumption: number; // фильтр плитки: расход до, шт./м³
-  materials: MasonryMaterial[]; // плитка
+  appliedMaxConsumption: number;
+  page: number;
+  total: number;
+  listRequestId: string | null;
+  listError: boolean;
+  listViewer: string | null;
+  materials: MasonryMaterial[];
+  feedRequestId: string | null;
   feedItem: MasonryMaterial | null; // лента
   draft: MasonryMaterial | null; // черновик текущего пользователя
   loading: boolean; // идёт запрос — кнопки заблокированы
@@ -29,7 +42,14 @@ interface MasonryMaterialState {
 
 const initialState: MasonryMaterialState = {
   maxConsumption: MASONRY_MATERIAL_MAX_CONSUMPTION,
+  appliedMaxConsumption: MASONRY_MATERIAL_MAX_CONSUMPTION,
+  page: 1,
+  total: 0,
+  listRequestId: null,
+  listError: false,
+  listViewer: null,
   materials: [],
+  feedRequestId: null,
   feedItem: null,
   draft: null,
   loading: false,
@@ -49,20 +69,29 @@ const isMasonryMaterialServiceUnavailable = (status: number) => status === 0 || 
 
 export const getMasonryMaterialList = createMasonryMaterialThunk(
   'masonryMaterial/getList',
-  async (_: void, { getState, rejectWithValue }) => {
-    const { masonryMaterial, masonryMaterialUser } = getState();
-    if (MASONRY_MATERIAL_PAGES_MODE) {
-      return getMasonryMaterialMockList(masonryMaterial.maxConsumption);
-    }
+  async ({ page, maxConsumption }: { page: number; maxConsumption: number }, { getState, rejectWithValue, signal }) => {
+    const { isAuthenticated, login } = getState().masonryMaterialUser;
+    const viewer = isAuthenticated ? login : null;
+    const offset = (page - 1) * MASONRY_MATERIAL_PAGE_SIZE;
+    const mockPage = (): MasonryMaterialPage => {
+      const materials = getMasonryMaterialMockList(maxConsumption);
+      return {
+        data: materials.slice(offset, offset + MASONRY_MATERIAL_PAGE_SIZE),
+        page,
+        limit: MASONRY_MATERIAL_PAGE_SIZE,
+        total: materials.length,
+      };
+    };
+
+    if (MASONRY_MATERIAL_PAGES_MODE) return { result: mockPage(), viewer: null };
+
     try {
-      const response = await api.masonryMaterials.getList({
-        maxConsumption: masonryMaterial.maxConsumption,
-      });
-      return response.data;
+      const { data } = await requestMasonryMaterialPage(page, maxConsumption, signal);
+      return { result: data, viewer };
     } catch (error) {
       const status = getMasonryMaterialErrorStatus(error);
-      if (!masonryMaterialUser.isAuthenticated && isMasonryMaterialServiceUnavailable(status)) {
-        return getMasonryMaterialMockList(masonryMaterial.maxConsumption);
+      if (!isAuthenticated && isMasonryMaterialServiceUnavailable(status)) {
+        return { result: mockPage(), viewer: null };
       }
       return rejectWithValue(status);
     }
@@ -72,22 +101,30 @@ export const getMasonryMaterialList = createMasonryMaterialThunk(
 export const getMasonryMaterialFeedItem = createMasonryMaterialThunk(
   'masonryMaterial/getFeed',
   async (
-    { id, next }: { id?: number; next: boolean },
-    { getState, rejectWithValue },
+    { id, next, selectedId }: { id?: number; next: boolean; selectedId?: number },
+    { getState, rejectWithValue, signal },
   ) => {
-    if (MASONRY_MATERIAL_PAGES_MODE) {
-      return getMasonryMaterialMockFeedItem(id, next);
-    }
+    const mockItem = () => {
+      const material = getMasonryMaterialMockFeedItem(id, next);
+      return selectedId !== undefined && material?.id === selectedId
+        ? getMasonryMaterialMockFeedItem(selectedId, true)
+        : material;
+    };
+    if (MASONRY_MATERIAL_PAGES_MODE) return mockItem();
+
     try {
-      const response = await api.masonryMaterials.getFeed({ id, next: next || undefined });
-      return response.data;
+      if (next) await prepareMasonryMaterialFeed();
+      const request = (currentId: number | undefined, advance: boolean) =>
+        api.masonryMaterials.getFeed({ id: currentId, next: advance || undefined }, { signal });
+      const { data } = await request(id, next);
+      if (selectedId !== undefined && data.id === selectedId) {
+        return (await request(selectedId, true)).data;
+      }
+      return data;
     } catch (error) {
       const status = getMasonryMaterialErrorStatus(error);
-      if (
-        !getState().masonryMaterialUser.isAuthenticated &&
-        isMasonryMaterialServiceUnavailable(status)
-      ) {
-        return getMasonryMaterialMockFeedItem(id, next);
+      if (!getState().masonryMaterialUser.isAuthenticated && isMasonryMaterialServiceUnavailable(status)) {
+        return mockItem();
       }
       return rejectWithValue(status);
     }
@@ -168,8 +205,6 @@ export const setMasonryMaterialLike = createMasonryMaterialThunk(
 );
 
 const masonryMaterialThunks = [
-  getMasonryMaterialList,
-  getMasonryMaterialFeedItem,
   getMasonryMaterialDraft,
   createMasonryMaterialDraft,
   publishMasonryMaterial,
@@ -184,20 +219,58 @@ const masonryMaterialSlice = createSlice({
     setMasonryMaterialMaxConsumption(state, action: PayloadAction<number>) {
       state.maxConsumption = action.payload;
     },
+    applyMasonryMaterialFilter(state) {
+      state.appliedMaxConsumption = state.maxConsumption;
+      state.page = 1;
+    },
+    setMasonryMaterialPage(state, action: PayloadAction<number>) {
+      state.page = action.payload;
+    },
     resetMasonryMaterialFilter(state) {
       state.maxConsumption = MASONRY_MATERIAL_MAX_CONSUMPTION;
+      state.appliedMaxConsumption = MASONRY_MATERIAL_MAX_CONSUMPTION;
+      state.page = 1;
     },
   },
   extraReducers: (builder) => {
     builder
+      .addCase(getMasonryMaterialList.pending, (state, action) => {
+        state.listRequestId = action.meta.requestId;
+        state.listError = false;
+      })
       .addCase(getMasonryMaterialList.fulfilled, (state, action) => {
-        state.materials = action.payload;
+        if (state.listRequestId !== action.meta.requestId) return;
+
+        state.listRequestId = null;
+        const { result, viewer } = action.payload;
+        state.total = result.total;
+        state.materials = result.data;
+        state.listViewer = viewer;
+        const lastPage = Math.max(1, Math.ceil(state.total / result.limit));
+        state.page = Math.min(state.page, lastPage);
+      })
+      .addCase(getMasonryMaterialList.rejected, (state, action) => {
+        if (state.listRequestId !== action.meta.requestId) return;
+
+        state.listRequestId = null;
+        state.listError = !action.meta.aborted;
+      })
+      .addCase(getMasonryMaterialFeedItem.pending, (state, action) => {
+        state.feedRequestId = action.meta.requestId;
       })
       .addCase(getMasonryMaterialFeedItem.fulfilled, (state, action) => {
+        if (state.feedRequestId !== action.meta.requestId) return;
+
+        state.feedRequestId = null;
         state.feedItem = action.payload;
       })
-      .addCase(getMasonryMaterialFeedItem.rejected, (state) => {
-        state.feedItem = null;
+      .addCase(getMasonryMaterialFeedItem.rejected, (state, action) => {
+        if (state.feedRequestId !== action.meta.requestId) return;
+
+        state.feedRequestId = null;
+        if (!action.meta.aborted && !action.meta.arg.next) {
+          state.feedItem = null;
+        }
       })
       .addCase(getMasonryMaterialDraft.fulfilled, (state, action) => {
         state.draft = action.payload;
@@ -230,6 +303,10 @@ const masonryMaterialSlice = createSlice({
   },
 });
 
-export const { setMasonryMaterialMaxConsumption, resetMasonryMaterialFilter } =
-  masonryMaterialSlice.actions;
+export const {
+  setMasonryMaterialMaxConsumption,
+  applyMasonryMaterialFilter,
+  setMasonryMaterialPage,
+  resetMasonryMaterialFilter,
+} = masonryMaterialSlice.actions;
 export default masonryMaterialSlice.reducer;

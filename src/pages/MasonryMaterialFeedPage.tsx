@@ -1,4 +1,4 @@
-import { useEffect, useState, type FC } from 'react';
+import { useEffect, useRef, useState, type FC } from 'react';
 import { Button, Spinner } from 'react-bootstrap';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { MASONRY_MATERIAL_DEFAULT_VIDEO } from '../modules/masonry-material-defaults';
@@ -11,34 +11,83 @@ const MASONRY_MATERIAL_HEART_PATH =
   'M12 21s-6.716-4.35-9.428-8.485C.774 9.79 1.5 6 4.5 4.5 7 3.25 9.5 4 12 7c2.5-3 5-3.75 7.5-2.5 3 1.5 3.726 5.29 1.928 8.015C18.716 16.65 12 21 12 21z';
 
 export const MasonryMaterialFeedPage: FC = () => {
-  const [searchParams] = useSearchParams(); // ?id=2&next=true
-  const id = searchParams.get('id');
+  const [searchParams] = useSearchParams();
+  const rawId = searchParams.get('id');
+  const id = rawId === null ? undefined : Number(rawId);
   const next = searchParams.get('next') === 'true';
   const navigate = useNavigate();
   const dispatch = useMasonryMaterialDispatch();
-  const { feedItem: material, loading } = useMasonryMaterialSelector((state) => state.masonryMaterial);
+  const { feedItem, feedRequestId, loading } = useMasonryMaterialSelector((state) => state.masonryMaterial);
+  const material = id === undefined || feedItem?.id === id ? feedItem : null;
+  const busy = loading || feedRequestId !== null;
   const isAuthenticated = useMasonryMaterialSelector(
     (state) => state.masonryMaterialUser.isAuthenticated,
   );
   const [expanded, setExpanded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [nextError, setNextError] = useState(false);
+  const advance = useRef<{ abort: () => void } | null>(null);
 
-  // загрузка услуги при открытии страницы и смене параметров в адресе
   useEffect(() => {
     setExpanded(false);
-    dispatch(getMasonryMaterialFeedItem({ id: id === null ? undefined : Number(id), next }));
-  }, [dispatch, id, next]);
+    setLoadError(false);
+    setNextError(false);
+    if (id !== undefined && (!Number.isSafeInteger(id) || id < 1)) {
+      setLoadError(true);
+      return;
+    }
 
-  // «Следующий» — следующая услуга по кругу
-  const handleNext = () => {
-    if (material) {
-      navigate(`${MASONRY_MATERIAL_ROUTES.FEED}?id=${material.id}&next=true`);
+    let active = true;
+    const request = dispatch(getMasonryMaterialFeedItem({ id, next: id === undefined }));
+    void request.unwrap().then((item) => {
+      if (!active) return;
+
+      if (!item) {
+        setLoadError(true);
+      } else if (id === undefined) {
+        const query = next ? `id=${item.id}&next=true` : `id=${item.id}`;
+        navigate(`${MASONRY_MATERIAL_ROUTES.FEED}?${query}`, { replace: true });
+      }
+    }).catch(() => {
+      if (active) setLoadError(true);
+    });
+
+    return () => {
+      active = false;
+      request.abort();
+      advance.current?.abort();
+      advance.current = null;
+    };
+  }, [dispatch, id, navigate, next, isAuthenticated]);
+
+  const handleNext = async () => {
+    if (!material || advance.current) return;
+
+    setNextError(false);
+    const request = dispatch(getMasonryMaterialFeedItem(
+      next ? { id: material.id, next: true } : { next: true, selectedId: material.id },
+    ));
+    advance.current = request;
+    try {
+      const item = await request.unwrap();
+      if (advance.current !== request) return;
+
+      if (item) {
+        navigate(`${MASONRY_MATERIAL_ROUTES.FEED}?id=${item.id}&next=true`);
+      } else {
+        setNextError(true);
+      }
+    } catch {
+      if (advance.current === request) setNextError(true);
+    } finally {
+      if (advance.current === request) advance.current = null;
     }
   };
 
-  if (!material) {
+  if (loadError || !material) {
     return (
       <div className="masonry-material-feed masonry-material-feed--empty">
-        {loading ? <Spinner animation="border" variant="light" /> : <p>Услуга не найдена</p>}
+        {loadError ? <p>Не удалось открыть карточку.</p> : <Spinner animation="border" variant="light" />}
       </div>
     );
   }
@@ -85,7 +134,7 @@ export const MasonryMaterialFeedPage: FC = () => {
                   material.isLiked === 1 ? ' masonry-material-icon-btn--liked' : ''
                 }`}
                 aria-label="Лайк"
-                disabled={loading}
+                disabled={busy}
                 onClick={handleLike}
               >
                 <svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
@@ -106,7 +155,7 @@ export const MasonryMaterialFeedPage: FC = () => {
               variant="link"
               className="masonry-material-icon-btn masonry-material-icon-btn--next"
               aria-label="Следующий"
-              disabled={loading}
+              disabled={busy}
               onClick={handleNext}
             >
               <svg
@@ -124,6 +173,7 @@ export const MasonryMaterialFeedPage: FC = () => {
         </div>
 
         <div className="masonry-material-feed__text">
+          {nextError && <p role="status">Не удалось открыть следующую карточку.</p>}
           <h2 className="masonry-material-feed__title">{material.name}</h2>
           <p
             className={`masonry-material-feed__description${

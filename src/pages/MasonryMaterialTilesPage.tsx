@@ -1,13 +1,16 @@
-import { useEffect, useState, type FC } from 'react';
-import { Spinner } from 'react-bootstrap';
+import { useEffect, useRef, useState, type FC } from 'react';
+import { Alert, Pagination, Spinner } from 'react-bootstrap';
 import { MasonryMaterialCard } from '../components/MasonryMaterialCard';
 import { MasonryMaterialConsumptionFilter } from '../components/MasonryMaterialConsumptionFilter';
+import { MASONRY_MATERIAL_PAGE_SIZE } from '../modules/masonry-material-catalog-api';
 import { MASONRY_MATERIAL_MAX_CONSUMPTION } from '../modules/masonry-material-defaults';
 import { useMasonryMaterialDispatch, useMasonryMaterialSelector } from '../store';
 import {
+  applyMasonryMaterialFilter,
   deleteMasonryMaterial,
   getMasonryMaterialList,
   setMasonryMaterialMaxConsumption,
+  setMasonryMaterialPage,
 } from '../slices/masonryMaterialSlice';
 
 function getMasonryMaterialColumnLimit(): 1 | 2 | 3 {
@@ -19,18 +22,20 @@ function getMasonryMaterialColumnLimit(): 1 | 2 | 3 {
 
 export const MasonryMaterialTilesPage: FC = () => {
   const dispatch = useMasonryMaterialDispatch();
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const [columnLimit, setColumnLimit] = useState(getMasonryMaterialColumnLimit);
-  const { maxConsumption, materials, loading } = useMasonryMaterialSelector(
-    (state) => state.masonryMaterial,
-  );
-  const isAuthenticated = useMasonryMaterialSelector(
-    (state) => state.masonryMaterialUser.isAuthenticated,
-  );
+  const [deleteError, setDeleteError] = useState(false);
+  const {
+    maxConsumption, appliedMaxConsumption, materials, listRequestId, listError, listViewer, loading, page, total,
+  } = useMasonryMaterialSelector((state) => state.masonryMaterial);
+  const { isAuthenticated, login } = useMasonryMaterialSelector((state) => state.masonryMaterialUser);
+  const busy = loading || listRequestId !== null;
+  const lastPage = Math.max(1, Math.ceil(total / MASONRY_MATERIAL_PAGE_SIZE));
 
-  // загрузка услуг с текущим фильтром при открытии страницы
   useEffect(() => {
-    dispatch(getMasonryMaterialList());
-  }, [dispatch]);
+    const request = dispatch(getMasonryMaterialList({ page, maxConsumption: appliedMaxConsumption }));
+    return () => request.abort();
+  }, [dispatch, page, appliedMaxConsumption, isAuthenticated, login]);
 
   useEffect(() => {
     const updateColumnLimit = () => setColumnLimit(getMasonryMaterialColumnLimit());
@@ -38,36 +43,84 @@ export const MasonryMaterialTilesPage: FC = () => {
     return () => window.removeEventListener('resize', updateColumnLimit);
   }, []);
 
+  const onSearch = () => {
+    setDeleteError(false);
+    if (page === 1 && maxConsumption === appliedMaxConsumption) {
+      void dispatch(getMasonryMaterialList({ page, maxConsumption }));
+      return;
+    }
+    dispatch(applyMasonryMaterialFilter());
+  };
+
+  const onDelete = async (id: number) => {
+    setDeleteError(false);
+    try {
+      await dispatch(deleteMasonryMaterial(id)).unwrap();
+      await dispatch(getMasonryMaterialList({ page, maxConsumption: appliedMaxConsumption }));
+    } catch {
+      setDeleteError(true);
+    }
+  };
+
+  const onPageChange = (nextPage: number) => {
+    dispatch(setMasonryMaterialPage(nextPage));
+    titleRef.current?.scrollIntoView({ block: 'start' });
+  };
+
   return (
     <div className="masonry-material-tiles">
-      <h1 className="masonry-material-tiles__title">Фильтрация: расход (в шт./м³) до</h1>
+      <h1 ref={titleRef} className="masonry-material-tiles__title">Фильтрация: расход (в шт./м³) до</h1>
 
       <MasonryMaterialConsumptionFilter
         value={maxConsumption}
         max={MASONRY_MATERIAL_MAX_CONSUMPTION}
-        loading={loading}
+        loading={busy}
         onChange={(value) => dispatch(setMasonryMaterialMaxConsumption(value))}
-        onSearch={() => dispatch(getMasonryMaterialList())}
+        onSearch={onSearch}
       />
 
-      {loading && materials.length === 0 ? (
+      {deleteError && <Alert variant="danger">Не удалось удалить карточку.</Alert>}
+      {listError ? (
+        <Alert variant="danger">Не удалось загрузить список. Повторите поиск.</Alert>
+      ) : busy && materials.length === 0 ? (
         <div className="masonry-material-loader">
           <Spinner animation="border" />
         </div>
       ) : materials.length === 0 ? (
         <p className="masonry-material-tiles__empty">Ничего не найдено</p>
       ) : (
-        <div className="masonry-material-tiles__grid" data-column-limit={columnLimit}>
-          {materials.map((material) => (
-            <MasonryMaterialCard
-              key={material.id}
-              material={material}
-              canDelete={isAuthenticated && material.isMine === 1}
-              loading={loading}
-              onDelete={(id) => dispatch(deleteMasonryMaterial(id))}
-            />
-          ))}
-        </div>
+        <>
+          <div className="text-center mb-3">Найдено: {total.toLocaleString('ru-RU')}</div>
+          <div className="masonry-material-tiles__grid" data-column-limit={columnLimit} aria-busy={busy}>
+            {materials.map((material) => (
+              <MasonryMaterialCard
+                key={material.id}
+                material={material}
+                canDelete={isAuthenticated && listViewer === login && material.isMine === 1}
+                loading={busy}
+                onDelete={onDelete}
+              />
+            ))}
+          </div>
+          {lastPage > 1 && (
+            <Pagination
+              className="masonry-material-pagination justify-content-center mt-3 mb-0"
+              aria-label="Страницы каталога"
+            >
+              <Pagination.Prev
+                aria-label="Предыдущая страница"
+                disabled={busy || page <= 1}
+                onClick={() => onPageChange(page - 1)}
+              />
+              <Pagination.Item active>{page} / {lastPage}</Pagination.Item>
+              <Pagination.Next
+                aria-label="Следующая страница"
+                disabled={busy || page >= lastPage}
+                onClick={() => onPageChange(page + 1)}
+              />
+            </Pagination>
+          )}
+        </>
       )}
     </div>
   );
