@@ -11,6 +11,7 @@ interface MasonryMaterialCardProps {
   canDelete: boolean; // своя услуга авторизованного пользователя
   loading: boolean;
   onDelete: (id: number) => void;
+  similarity?: number;
 }
 
 export const MasonryMaterialCard: FC<MasonryMaterialCardProps> = ({
@@ -18,9 +19,13 @@ export const MasonryMaterialCard: FC<MasonryMaterialCardProps> = ({
   canDelete,
   loading,
   onDelete,
+  similarity,
 }) => (
   <Card className="masonry-material-card h-100">
-    <Link to={`${MASONRY_MATERIAL_ROUTES.FEED}?id=${material.id}`} className="masonry-material-card__link">
+    <Link
+      to={`${MASONRY_MATERIAL_ROUTES.FEED}?id=${material.id}`}
+      className="masonry-material-card__link"
+    >
       <Card.Img
         variant="top"
         className="masonry-material-card__image"
@@ -33,6 +38,12 @@ export const MasonryMaterialCard: FC<MasonryMaterialCardProps> = ({
         <Card.Text className="masonry-material-card__consumption">
           Расход: {material.consumptionPerM3 ?? '—'} шт./м³
         </Card.Text>
+        {similarity !== undefined && (
+          <Card.Text className="mb-2">
+            <strong>Сходство: {similarity.toFixed(3)}</strong>
+            <span className="d-block small" lang="en">{material.shortDescriptionEn}</span>
+          </Card.Text>
+        )}
         <Card.Text className="masonry-material-card__likes">❤ {material.likesCount}</Card.Text>
       </Card.Body>
     </Link>

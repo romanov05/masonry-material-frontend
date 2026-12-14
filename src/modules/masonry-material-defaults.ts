@@ -1,3 +1,4 @@
+export const MASONRY_MATERIAL_TAURI_MODE = import.meta.env.MODE === 'tauri';
 export const MASONRY_MATERIAL_PAGES_MODE = import.meta.env.MODE === 'pages';
 
 // Файлы из public находятся внутри /masonry-material-frontend/ при публикации в Pages.

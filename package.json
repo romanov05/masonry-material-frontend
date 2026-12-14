@@ -9,10 +9,16 @@
     "preview": "vite preview --mode pages",
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist",
-    "generate-backend-types": "swagger-typescript-api generate -p http://localhost:3000/api/docs-json -o ./src/api -n Api.ts --axios --module-name-index 1"
+    "generate-backend-types": "swagger-typescript-api generate -p http://localhost:3000/api/docs-json -o ./src/api -n Api.ts --axios --module-name-index 1",
+    "tauri": "tauri",
+    "dev:tauri": "vite --mode tauri --host 127.0.0.1 --port 1420 --strictPort",
+    "build:tauri": "tsc -b && vite build --mode tauri --outDir dist-tauri"
   },
   "dependencies": {
+    "@huggingface/transformers": "3.8.1",
     "@reduxjs/toolkit": "^2.9.0",
+    "@tauri-apps/api": "2.13.0",
+    "@tauri-apps/plugin-http": "2.10.0",
     "axios": "^1.12.2",
     "bootstrap": "^5.3.8",
     "react": "^19.1.1",
@@ -22,6 +28,7 @@
     "react-router-dom": "^7.9.1"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "2.13.0",
     "@types/node": "^22.20.7",
     "@types/react": "^19.1.13",
     "@types/react-dom": "^19.1.9",

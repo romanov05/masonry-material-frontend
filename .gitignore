@@ -9,3 +9,7 @@ dev-dist
 /ca.key
 /cert.crt
 /cert.key
+
+/dist-tauri/
+/src-tauri/target/
+/src-tauri/gen/schemas/

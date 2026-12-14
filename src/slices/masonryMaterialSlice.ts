@@ -14,6 +14,7 @@ import {
   requestMasonryMaterialPage,
   type MasonryMaterialPage,
 } from '../modules/masonry-material-catalog-api';
+import { requestTauriMasonryMaterialFeedItem, requestTauriMasonryMaterialPage } from '../modules/masonry-material-tauri-api';
 import type { RootState } from '../store';
 import type { MasonryMaterial } from '../modules/masonry-material-types';
 import {
@@ -23,6 +24,7 @@ import {
 import {
   MASONRY_MATERIAL_MAX_CONSUMPTION,
   MASONRY_MATERIAL_PAGES_MODE,
+  MASONRY_MATERIAL_TAURI_MODE,
 } from '../modules/masonry-material-defaults';
 
 interface MasonryMaterialState {
@@ -86,11 +88,15 @@ export const getMasonryMaterialList = createMasonryMaterialThunk(
     if (MASONRY_MATERIAL_PAGES_MODE) return { result: mockPage(), viewer: null };
 
     try {
+      if (MASONRY_MATERIAL_TAURI_MODE) {
+        const result = await requestTauriMasonryMaterialPage(page, MASONRY_MATERIAL_PAGE_SIZE, maxConsumption, signal);
+        return { result, viewer: null };
+      }
       const { data } = await requestMasonryMaterialPage(page, maxConsumption, signal);
       return { result: data, viewer };
     } catch (error) {
       const status = getMasonryMaterialErrorStatus(error);
-      if (!isAuthenticated && isMasonryMaterialServiceUnavailable(status)) {
+      if (!MASONRY_MATERIAL_TAURI_MODE && !isAuthenticated && isMasonryMaterialServiceUnavailable(status)) {
         return { result: mockPage(), viewer: null };
       }
       return rejectWithValue(status);
@@ -115,15 +121,17 @@ export const getMasonryMaterialFeedItem = createMasonryMaterialThunk(
     try {
       if (next) await prepareMasonryMaterialFeed();
       const request = (currentId: number | undefined, advance: boolean) =>
-        api.masonryMaterials.getFeed({ id: currentId, next: advance || undefined }, { signal });
-      const { data } = await request(id, next);
-      if (selectedId !== undefined && data.id === selectedId) {
-        return (await request(selectedId, true)).data;
+        MASONRY_MATERIAL_TAURI_MODE
+          ? requestTauriMasonryMaterialFeedItem(currentId, advance, signal)
+          : api.masonryMaterials.getFeed({ id: currentId, next: advance || undefined }, { signal }).then(({ data }) => data);
+      const material = await request(id, next);
+      if (selectedId !== undefined && material.id === selectedId) {
+        return request(selectedId, true);
       }
-      return data;
+      return material;
     } catch (error) {
       const status = getMasonryMaterialErrorStatus(error);
-      if (!getState().masonryMaterialUser.isAuthenticated && isMasonryMaterialServiceUnavailable(status)) {
+      if (!MASONRY_MATERIAL_TAURI_MODE && !getState().masonryMaterialUser.isAuthenticated && isMasonryMaterialServiceUnavailable(status)) {
         return mockItem();
       }
       return rejectWithValue(status);
@@ -168,7 +176,7 @@ export const publishMasonryMaterial = createMasonryMaterialThunk(
     {
       id,
       ...data
-    }: { id: number; shortDescription: string; mortarPerM3: number; consumptionPerM3: number },
+    }: { id: number; shortDescription: string; shortDescriptionEn: string; mortarPerM3: number; consumptionPerM3: number },
     { rejectWithValue },
   ) => {
     try {

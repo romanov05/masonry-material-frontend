@@ -1,0 +1,16 @@
+[package]
+name = "masonry-material-tauri"
+version = "0.1.0"
+description = "Каталог кладочных материалов"
+edition = "2021"
+
+[lib]
+name = "masonry_material_tauri_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-http = "2"

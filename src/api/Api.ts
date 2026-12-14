@@ -17,6 +17,12 @@ export interface MasonryMaterialResponse {
   name: string;
   /** @example "Облицовочный клинкерный кирпич для наружных стен" */
   shortDescription: string | null;
+  /**
+   * @minLength 50
+   * @maxLength 100
+   * @example "Dark brown clinker facing brick with a rough textured surface for facades."
+   */
+  shortDescriptionEn: string | null;
   /** @example "http://localhost:9000/masonry-material-media/masonry-material-image-<uuid>.png" */
   imageUrl: string;
   /** @example "http://localhost:9000/masonry-material-media/masonry-material-video-<uuid>.mp4" */
@@ -60,6 +66,12 @@ export interface PublishMasonryMaterialDto {
    * @example "Облицовочный клинкерный кирпич для наружных стен"
    */
   shortDescription: string;
+  /**
+   * Краткое описание на английском для поиска по фото
+   * @minLength 50
+   * @maxLength 100
+   */
+  shortDescriptionEn?: string;
   /**
    * Раствор на 1 м³ кладки, м³
    * @min 0.001

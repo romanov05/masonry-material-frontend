@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type FC } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type FC } from 'react';
 import { Alert, Pagination, Spinner } from 'react-bootstrap';
 import { MasonryMaterialCard } from '../components/MasonryMaterialCard';
+import type { ImageSearchResult } from '../modules/image-search/masonry-material-image-search';
 import { MasonryMaterialConsumptionFilter } from '../components/MasonryMaterialConsumptionFilter';
 import { MASONRY_MATERIAL_PAGE_SIZE } from '../modules/masonry-material-catalog-api';
-import { MASONRY_MATERIAL_MAX_CONSUMPTION } from '../modules/masonry-material-defaults';
+import { MASONRY_MATERIAL_MAX_CONSUMPTION, MASONRY_MATERIAL_TAURI_MODE } from '../modules/masonry-material-defaults';
 import { useMasonryMaterialDispatch, useMasonryMaterialSelector } from '../store';
 import {
   applyMasonryMaterialFilter,
@@ -12,6 +13,12 @@ import {
   setMasonryMaterialMaxConsumption,
   setMasonryMaterialPage,
 } from '../slices/masonryMaterialSlice';
+
+const MasonryMaterialImageSearch = import.meta.env.MODE === 'tauri'
+  ? lazy(() => import('../components/MasonryMaterialImageSearch').then((module) => ({
+      default: module.MasonryMaterialImageSearch,
+    })))
+  : () => null;
 
 function getMasonryMaterialColumnLimit(): 1 | 2 | 3 {
   const diagonal = Math.hypot(window.innerWidth, window.innerHeight);
@@ -25,6 +32,7 @@ export const MasonryMaterialTilesPage: FC = () => {
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [columnLimit, setColumnLimit] = useState(getMasonryMaterialColumnLimit);
   const [deleteError, setDeleteError] = useState(false);
+  const [imageResult, setImageResult] = useState<ImageSearchResult | null>(null);
   const {
     maxConsumption, appliedMaxConsumption, materials, listRequestId, listError, listViewer, loading, page, total,
   } = useMasonryMaterialSelector((state) => state.masonryMaterial);
@@ -45,7 +53,8 @@ export const MasonryMaterialTilesPage: FC = () => {
 
   const onSearch = () => {
     setDeleteError(false);
-    if (page === 1 && maxConsumption === appliedMaxConsumption) {
+    setImageResult(null);
+    if (maxConsumption === appliedMaxConsumption && (page === 1 || MASONRY_MATERIAL_TAURI_MODE)) {
       void dispatch(getMasonryMaterialList({ page, maxConsumption }));
       return;
     }
@@ -63,21 +72,33 @@ export const MasonryMaterialTilesPage: FC = () => {
   };
 
   const onPageChange = (nextPage: number) => {
+    setImageResult(null);
     dispatch(setMasonryMaterialPage(nextPage));
     titleRef.current?.scrollIntoView({ block: 'start' });
   };
 
+  const cards = imageResult?.matches ?? materials.map((material) => ({ material, similarity: undefined }));
+
   return (
     <div className="masonry-material-tiles">
-      <h1 ref={titleRef} className="masonry-material-tiles__title">Фильтрация: расход (в шт./м³) до</h1>
+      <h1 ref={titleRef} className="masonry-material-tiles__title">
+        Фильтрация: расход (в шт./м³) до
+      </h1>
 
       <MasonryMaterialConsumptionFilter
         value={maxConsumption}
         max={MASONRY_MATERIAL_MAX_CONSUMPTION}
         loading={busy}
+        allowExactInput={MASONRY_MATERIAL_TAURI_MODE}
         onChange={(value) => dispatch(setMasonryMaterialMaxConsumption(value))}
         onSearch={onSearch}
       />
+
+      {MASONRY_MATERIAL_TAURI_MODE && !busy && !listError && materials.length > 0 && (
+        <Suspense fallback={<Spinner animation="border" role="status" aria-label="Загрузка поиска по фото" />}>
+          <MasonryMaterialImageSearch page={page} materials={materials} onResult={setImageResult} />
+        </Suspense>
+      )}
 
       {deleteError && <Alert variant="danger">Не удалось удалить карточку.</Alert>}
       {listError ? (
@@ -90,13 +111,19 @@ export const MasonryMaterialTilesPage: FC = () => {
         <p className="masonry-material-tiles__empty">Ничего не найдено</p>
       ) : (
         <>
-          <div className="text-center mb-3">Найдено: {total.toLocaleString('ru-RU')}</div>
+          {imageResult ? (
+            <p className="text-center mb-3" role="status">
+              {imageResult.matches.length ? `Похожих карточек: ${imageResult.matches.length}` : 'Похожих карточек не найдено'}
+              {` · Проверено на странице ${page}: ${imageResult.candidateCount}`}
+            </p>
+          ) : <div className="text-center mb-3">Найдено: {total.toLocaleString('ru-RU')}</div>}
           <div className="masonry-material-tiles__grid" data-column-limit={columnLimit} aria-busy={busy}>
-            {materials.map((material) => (
+            {cards.map(({ material, similarity }) => (
               <MasonryMaterialCard
                 key={material.id}
                 material={material}
-                canDelete={isAuthenticated && listViewer === login && material.isMine === 1}
+                similarity={similarity}
+                canDelete={!MASONRY_MATERIAL_TAURI_MODE && isAuthenticated && listViewer === login && material.isMine === 1}
                 loading={busy}
                 onDelete={onDelete}
               />

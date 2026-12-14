@@ -1,19 +1,34 @@
 import { copyFileSync, existsSync, readFileSync } from 'node:fs';
+import { isIPv4 } from 'node:net';
 import { resolve } from 'node:path';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import mkcert from 'vite-plugin-mkcert';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig(({ command, mode, isPreview }) => {
   const pages = mode === 'pages';
+  const tauri = mode === 'tauri';
+  if (tauri) {
+    const { VITE_TAURI_LAN_HOST: host } = loadEnv(mode, process.cwd(), 'VITE_');
+    if (!host || !isIPv4(host) || host.startsWith('127.') || host.startsWith('0.')) {
+      throw new Error('В .env.tauri.local укажите VITE_TAURI_LAN_HOST с IPv4 компьютера в локальной сети.');
+    }
+  }
   const lan = mode === 'lan' && command === 'serve' && !isPreview;
   const keyFile = new URL('./cert.key', import.meta.url);
   const certFile = new URL('./cert.crt', import.meta.url);
   const hasLocalCertificate = lan && existsSync(keyFile) && existsSync(certFile);
 
   return {
-    base: '/masonry-material-frontend/',
+    base: tauri ? '/' : '/masonry-material-frontend/',
+    worker: { format: 'es' },
+    build: {
+      rollupOptions: {
+        // В веб-режимах ветка с поиском по фото исключается из сборки вместе с ONNX Runtime.
+        external: tauri ? [] : ['../components/MasonryMaterialImageSearch'],
+      },
+    },
     plugins: [
       react(),
       // При наличии cert.key и cert.crt Vite использует сертификат из команд методички.
@@ -65,7 +80,7 @@ export default defineConfig(({ command, mode, isPreview }) => {
         key: readFileSync(keyFile),
         cert: readFileSync(certFile),
       } : undefined,
-      proxy: pages ? undefined : {
+      proxy: pages || tauri ? undefined : {
         '^/api(?:/|$)': { target: 'http://127.0.0.1:3000', changeOrigin: true },
         '/masonry-material-media/': { target: 'http://127.0.0.1:9000', changeOrigin: true },
       },

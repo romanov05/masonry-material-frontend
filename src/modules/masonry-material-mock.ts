@@ -7,6 +7,7 @@ export const MASONRY_MATERIAL_MOCK: MasonryMaterial[] = [
     name: 'Газобетонный блок D500',
     shortDescription:
       'Лёгкий материал для возведения тёплых и энергоэффективных стен. Блоки D500 отличаются низкой теплопроводностью и точной геометрией, что снижает расход кладочного раствора и трудозатраты при кладке.',
+    shortDescriptionEn: null,
     imageUrl: null,
     videoUrl: null,
     mortarPerM3: 0.02,
@@ -22,6 +23,7 @@ export const MASONRY_MATERIAL_MOCK: MasonryMaterial[] = [
     name: 'Керамический кирпич М150',
     shortDescription:
       'Прочный материал для строительства жилых и хозяйственных зданий. Обладает хорошей морозостойкостью и подходит для несущих стен и фундаментов.',
+    shortDescriptionEn: null,
     imageUrl: null,
     videoUrl: null,
     mortarPerM3: 0.232,
@@ -37,6 +39,7 @@ export const MASONRY_MATERIAL_MOCK: MasonryMaterial[] = [
     name: 'Силикатный кирпич М150',
     shortDescription:
       'Экономичный материал на основе извести и песка. Применяется для кладки внутренних и наружных стен с последующей отделкой.',
+    shortDescriptionEn: null,
     imageUrl: null,
     videoUrl: null,
     mortarPerM3: 0.234,
@@ -52,6 +55,7 @@ export const MASONRY_MATERIAL_MOCK: MasonryMaterial[] = [
     name: 'Керамический блок',
     shortDescription:
       'Крупноформатный поризованный блок для быстрого возведения тёплых стен с минимальным количеством швов и расходом раствора.',
+    shortDescriptionEn: null,
     imageUrl: null,
     videoUrl: null,
     mortarPerM3: 0.045,
@@ -67,6 +71,7 @@ export const MASONRY_MATERIAL_MOCK: MasonryMaterial[] = [
     name: 'Шлакоблок',
     shortDescription:
       'Недорогой материал для возведения хозяйственных построек и заборов. Отличается высокой прочностью на сжатие.',
+    shortDescriptionEn: null,
     imageUrl: null,
     videoUrl: null,
     mortarPerM3: 0.062,
@@ -82,6 +87,7 @@ export const MASONRY_MATERIAL_MOCK: MasonryMaterial[] = [
     name: 'Пеноблок D400',
     shortDescription:
       'Лёгкий ячеистый блок для перегородок и утеплённых стен малоэтажных домов. Хорошо держит тепло и легко обрабатывается.',
+    shortDescriptionEn: null,
     imageUrl: null,
     videoUrl: null,
     mortarPerM3: 0.021,

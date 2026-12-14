@@ -44,6 +44,7 @@ export const MasonryMaterialDraftPage: FC = () => {
 
   // шаг 2
   const [shortDescription, setShortDescription] = useState('');
+  const [shortDescriptionEn, setShortDescriptionEn] = useState('');
   const [mortarPerM3, setMortarPerM3] = useState('');
   const [consumptionPerM3, setConsumptionPerM3] = useState('');
 
@@ -76,6 +77,7 @@ export const MasonryMaterialDraftPage: FC = () => {
         publishMasonryMaterial({
           id: draft.id,
           shortDescription,
+          shortDescriptionEn: shortDescriptionEn.trim(),
           mortarPerM3: Number(mortarPerM3),
           consumptionPerM3: Number(consumptionPerM3),
         }),
@@ -184,6 +186,20 @@ export const MasonryMaterialDraftPage: FC = () => {
               maxLength={2000}
               onChange={(event) => setShortDescription(event.target.value)}
             />
+          </Form.Group>
+
+          <Form.Group className="mb-3" controlId="masonry-material-description-en">
+            <Form.Label>Краткое описание на английском</Form.Label>
+            <Form.Control
+              type="text"
+              value={shortDescriptionEn}
+              required
+              minLength={50}
+              maxLength={100}
+              pattern={String.raw`(?=.*[A-Za-z])[A-Za-z0-9 ,.;:\(\)'\/\-]{50,100}`}
+              onChange={(event) => setShortDescriptionEn(event.target.value)}
+            />
+            <Form.Text>Опишите внешний вид материала на английском, 50–100 символов.</Form.Text>
           </Form.Group>
 
           <div className="masonry-material-form__columns">

@@ -93,14 +93,13 @@ export const MasonryMaterialFeedPage: FC = () => {
   }
 
   const videoSrc = getMasonryMaterialMediaUrl(material.videoUrl, MASONRY_MATERIAL_DEFAULT_VIDEO);
-
   // лайк ставит и снимает только авторизованный пользователь
   const handleLike = () => {
     dispatch(setMasonryMaterialLike({ id: material.id, value: material.isLiked === 1 ? 0 : 1 }));
   };
 
   return (
-    <div className="masonry-material-feed">
+    <section className="masonry-material-feed" aria-label="Лента">
       <video
         key={videoSrc}
         className="masonry-material-feed__video"
@@ -191,6 +190,6 @@ export const MasonryMaterialFeedPage: FC = () => {
           </button>
         </div>
       </div>
-    </div>
+    </section>
   );
 };

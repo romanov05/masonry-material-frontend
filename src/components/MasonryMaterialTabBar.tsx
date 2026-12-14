@@ -2,6 +2,7 @@ import { useState, type FC } from 'react';
 import { Nav, Spinner } from 'react-bootstrap';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { MASONRY_MATERIAL_ROUTES } from '../masonry-material-routes';
+import { MASONRY_MATERIAL_TAURI_MODE } from '../modules/masonry-material-defaults';
 import { logoutMasonryMaterialUser } from '../modules/masonry-material-user-api';
 import { useMasonryMaterialDispatch, useMasonryMaterialSelector } from '../store';
 import { resetMasonryMaterialUser } from '../slices/masonryMaterialUserSlice';
@@ -30,12 +31,12 @@ export const MasonryMaterialTabBar: FC = () => {
       to: `${MASONRY_MATERIAL_ROUTES.FEED}?next=true`, // первая услуга
       enabled: true,
     },
-    {
+    ...(!MASONRY_MATERIAL_TAURI_MODE ? [{
       label: 'Добавление',
       path: MASONRY_MATERIAL_ROUTES.DRAFT,
       to: MASONRY_MATERIAL_ROUTES.DRAFT,
       enabled: isAuthenticated, // гостю недоступно
-    },
+    }] : []),
     {
       label: 'Плитка',
       path: MASONRY_MATERIAL_ROUTES.TILES,
@@ -78,29 +79,31 @@ export const MasonryMaterialTabBar: FC = () => {
         </Nav.Item>
       ))}
 
-      <Nav.Item>
-        {isAuthenticated ? (
-          <Nav.Link
-            as="button"
-            type="button"
-            className="masonry-material-tabbar__item"
-            disabled={logoutLoading}
-            onClick={handleLogout}
-          >
-            {logoutLoading ? <Spinner animation="border" size="sm" /> : 'Выход'}
-          </Nav.Link>
-        ) : (
-          <Nav.Link
-            as="button"
-            type="button"
-            className="masonry-material-tabbar__item"
-            active={isActive(MASONRY_MATERIAL_ROUTES.LOGIN)}
-            onClick={() => navigate(MASONRY_MATERIAL_ROUTES.LOGIN)}
-          >
-            Вход
-          </Nav.Link>
-        )}
-      </Nav.Item>
+      {!MASONRY_MATERIAL_TAURI_MODE && (
+        <Nav.Item>
+          {isAuthenticated ? (
+            <Nav.Link
+              as="button"
+              type="button"
+              className="masonry-material-tabbar__item"
+              disabled={logoutLoading}
+              onClick={handleLogout}
+            >
+              {logoutLoading ? <Spinner animation="border" size="sm" /> : 'Выход'}
+            </Nav.Link>
+          ) : (
+            <Nav.Link
+              as="button"
+              type="button"
+              className="masonry-material-tabbar__item"
+              active={isActive(MASONRY_MATERIAL_ROUTES.LOGIN)}
+              onClick={() => navigate(MASONRY_MATERIAL_ROUTES.LOGIN)}
+            >
+              Вход
+            </Nav.Link>
+          )}
+        </Nav.Item>
+      )}
     </Nav>
   );
 };
