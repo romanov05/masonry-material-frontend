@@ -467,7 +467,6 @@ body {
 .masonry-material-form__columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  column-gap: 16px;
 }
 
 .masonry-material-form__title {
@@ -509,10 +508,6 @@ body {
 @media (min-width: 576px) {
   .masonry-material-feed__video {
     object-fit: contain;
-  }
-
-  .masonry-material-form__columns {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
